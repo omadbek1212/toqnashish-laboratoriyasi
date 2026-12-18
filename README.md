@@ -8,6 +8,20 @@ GitHub Pages yoqilgach: https://omadbek1212.github.io/toqnashish-laboratoriyasi/
 
 ![Interaktiv to‘qnashish laboratoriyasi](preview.png)
 
+## Grafiklar
+
+### Impuls
+
+![Impuls saqlanadi](impuls.png)
+
+### Kinetik energiya
+
+![Kinetik energiya](energiya.png)
+
+### Energiya kamayishi
+
+![Kinetik energiya kamayishi](energiya-kamayishi.png)
+
 ## Fayllar
 
 - `index.html` — brauzerda ishlaydigan interaktiv laboratoriya
