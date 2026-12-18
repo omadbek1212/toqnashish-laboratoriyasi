@@ -6,6 +6,8 @@ Bir o‘lchamli elastik va to‘liq noelastik to‘qnashishni taqqoslovchi inter
 
 GitHub Pages yoqilgach: https://omadbek1212.github.io/toqnashish-laboratoriyasi/
 
+![Interaktiv to‘qnashish laboratoriyasi](preview.png)
+
 ## Fayllar
 
 - `index.html` — brauzerda ishlaydigan interaktiv laboratoriya
