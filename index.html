@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>To'qnashish laboratoriyasi</title>
+  <style>
+    :root{--ink:#17313a;--paper:#f3f2ea;--blue:#2563eb;--orange:#ea580c;--green:#166534;--line:#d8dfd5}
+    *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
+    header{background:var(--ink);color:white;padding:28px 24px} header div{max-width:1180px;margin:auto}
+    h1{margin:6px 0;font-size:clamp(28px,5vw,46px)} header p{margin:0;color:#d1dfde}
+    main{max-width:1180px;margin:auto;padding:24px}
+    .grid{display:grid;grid-template-columns:300px 1fr;gap:18px}.card{background:#fffef9;border:1px solid var(--line);border-radius:14px;padding:18px}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}
+    input,select,button{width:100%;border:1px solid #cbd5ce;border-radius:8px;padding:10px;background:white;color:var(--ink)}
+    button{cursor:pointer;font-weight:700}.primary{background:var(--ink);color:white}
+    .canvasWrap{position:relative}canvas{display:block;width:100%;height:330px}
+    .controls{display:flex;gap:8px;margin-top:10px}.controls button{width:auto}.controls select{width:150px}
+    .results{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.result h3{margin:0 0 12px}.result .tag{font-size:11px;color:var(--green);font-weight:800}
+    table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-top:1px solid var(--line);padding:8px;text-align:right}th:first-child,td:first-child{text-align:left}
+    .velocity{display:flex;gap:30px;margin:12px 0}.velocity b{display:block;font-size:24px}.velocity small{display:block;color:#66766e}
+    .conclusion{margin-top:18px}.formula{background:#edf2eb;border-radius:8px;padding:12px;font-family:ui-monospace,monospace}
+    .actions{display:flex;gap:8px;margin-top:14px}.actions button{width:auto}
+    @media(max-width:800px){.grid,.results{grid-template-columns:1fr}.controls{flex-wrap:wrap}.controls select{width:100%}}
+  </style>
+</head>
+<body>
+<header><div><div>FIZIKA · INTERAKTIV LOYIHA</div><h1>To'qnashish laboratoriyasi</h1><p>Impuls va kinetik energiyaning saqlanishini tekshirish.</p></div></header>
+<main>
+  <div class="grid">
+    <form class="card" id="form">
+      <h2>Tajriba shartlari</h2>
+      <h3><span style="color:var(--blue)">●</span> 1-jism</h3>
+      <div class="fields"><div><label>Massa · kg</label><input id="m1" type="number" min="0.1" max="1000" step="any" value="2"></div><div><label>Tezlik · m/s</label><input id="u1" type="number" min="-100" max="100" step="any" value="4"></div></div>
+      <h3><span style="color:var(--orange)">●</span> 2-jism</h3>
+      <div class="fields"><div><label>Massa · kg</label><input id="m2" type="number" min="0.1" max="1000" step="any" value="3"></div><div><label>Tezlik · m/s</label><input id="u2" type="number" min="-100" max="100" step="any" value="-1"></div></div>
+      <button class="primary" style="margin-top:16px" type="submit">Hisoblash va boshlash</button>
+      <p id="error" style="color:#a52a2a"></p>
+    </form>
+    <section class="card"><h2>To'qnashishni kuzating</h2><div class="canvasWrap"><canvas id="stage"></canvas></div>
+      <div class="controls"><button class="primary" id="play" type="button">Boshlash</button><button id="reset" type="button">Qaytarish</button><select id="speed"><option value=".25">0,25x sekin</option><option value=".5" selected>0,5x sekin</option><option value="1">1x tezlik</option></select></div>
+    </section>
+  </div>
+  <div class="results" id="results"></div>
+  <section class="card conclusion"><h2>Xulosa</h2><p id="conclusion"></p><div class="formula">p = m₁u₁ + m₂u₂<br>K = ½m₁u₁² + ½m₂u₂²<br>To'liq noelastik: v = (m₁u₁ + m₂u₂)/(m₁ + m₂)<br>ΔK = ½ · m₁m₂/(m₁ + m₂) · (u₁ − u₂)²</div></section>
+  <div class="actions"><button id="csv" type="button">CSV natijalarni yuklab olish</button><button id="print" type="button">PDF/Chop etish</button></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('uz-UZ',{maximumFractionDigits:3}).format(n);
+let p={m1:2,m2:3,u1:4,u2:-1},r=[],time=-2,playing=false,last=0;
+function calc(){
+ const {m1,m2,u1,u2}=p,t=m1+m2,p0=m1*u1+m2*u2,k0=.5*m1*u1*u1+.5*m2*u2*u2,v=p0/t;
+ r=[[((m1-m2)*u1+2*m2*u2)/t,(2*m1*u1+(m2-m1)*u2)/t],[v,v]].map((a,i)=>{
+  const v1=a[0],v2=a[1],p1=m1*v1+m2*v2,k1=.5*m1*v1*v1+.5*m2*v2*v2,dp=p1-p0,dk=k1-k0;
+  const loss=k0-k1;
+  return {name:i?"To'liq noelastik":"Elastik",v1,v2,p0,p1,k0,k1,dp,dk,loss,percent:k0?100*loss/k0:0};
+ });
+ renderResults();
+}
+function renderResults(){
+ $('results').innerHTML=r.map((x,i)=>`<section class="card result"><div class="tag">${i?"Birikish · e = 0":"Qaytish · e = 1"}</div><h3>${x.name}</h3><div class="velocity"><div><small>v₁ · yakuniy</small><b style="color:var(--blue)">${fmt(x.v1)} m/s</b></div><div><small>v₂ · yakuniy</small><b style="color:var(--orange)">${fmt(x.v2)} m/s</b></div></div><table><tr><th>Kattalik</th><th>Oldin</th><th>Keyin</th></tr><tr><td>Impuls · kg·m/s</td><td>${fmt(x.p0)}</td><td>${fmt(x.p1)}</td></tr><tr><td>Energiya · J</td><td>${fmt(x.k0)}</td><td>${fmt(x.k1)}</td></tr></table><p>Kinetik energiya kamayishi: <b>${fmt(x.loss)} J · ${fmt(x.percent)}%</b></p><p>Impuls xatosi: ${x.dp.toExponential(2)} kg·m/s<br>Energiya o‘zgarishi: ${x.dk.toExponential(2)} J</p></section>`).join('');
+ const n=r[1]; $('conclusion').textContent=`Ikkala holatda impuls ${fmt(n.p0)} kg·m/s bo‘lib saqlanadi. Elastik holatda kinetik energiya ${fmt(n.k0)} J bo‘lib qoladi. To‘liq noelastik holatda tezlik ${fmt(n.v1)} m/s ga teng bo‘lib, kinetik energiya ${fmt(n.loss)} J (${fmt(n.percent)}%) ga kamayadi.`;
+ draw();
+}
+function draw(){
+ const c=$('stage'),ctx=c.getContext('2d'),dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ r.forEach((x,i)=>{
+  const cy=90+i*170,mid=w/2;ctx.fillStyle='#17313a';ctx.font='700 14px system-ui';ctx.fillText(x.name,20,cy-55);
+  ctx.strokeStyle='#cbd5ce';ctx.beginPath();ctx.moveTo(20,cy+28);ctx.lineTo(w-20,cy+28);ctx.stroke();
+  const v1=time<0?p.u1:x.v1,v2=time<0?p.u2:x.v2,scale=Math.min(18,w/120);
+  [{v:v1,x:mid-80+v1*time*scale,c:'#2563eb',n:'1',m:p.m1},{v:v2,x:mid+80+v2*time*scale,c:'#ea580c',n:'2',m:p.m2}].forEach(b=>{
+   ctx.beginPath();ctx.arc(b.x,cy,22,0,7);ctx.fillStyle=b.c;ctx.fill();ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText(b.n,b.x,cy+5);
+   ctx.fillStyle=b.c;ctx.fillText(`${fmt(b.v)} m/s`,b.x,cy-32);ctx.fillStyle='#66776e';ctx.fillText(`${b.m} kg`,b.x,cy+58);
+  });
+  ctx.setLineDash([4,4]);ctx.strokeStyle='#91a39a';ctx.beginPath();ctx.moveTo(mid,cy-42);ctx.lineTo(mid,cy+42);ctx.stroke();ctx.setLineDash([]);
+ });
+}
+function apply(){
+ const vals={m1:+$('m1').value,m2:+$('m2').value,u1:+$('u1').value,u2:+$('u2').value};
+ if(!Object.values(vals).every(Number.isFinite)||vals.m1<=0||vals.m2<=0||vals.m1>1000||vals.m2>1000||Math.abs(vals.u1)>100||Math.abs(vals.u2)>100){$('error').textContent='Massalar 0,1–1000 kg; tezliklar −100…100 m/s oralig‘ida bo‘lsin.';return}
+ p=vals;$('error').textContent='';time=-2;playing=false;$('play').textContent='Boshlash';calc();
+}
+$('form').onsubmit=e=>{e.preventDefault();apply()};
+$('play').onclick=()=>{if(time>=2)time=-2;playing=!playing;$('play').textContent=playing?'Pauza':'Davom ettirish'};
+$('reset').onclick=()=>{time=-2;playing=false;$('play').textContent='Boshlash';draw()};
+$('speed').onchange=()=>{};
+function frame(now){if(playing){if(last)time=Math.min(2,time+Math.min((now-last)/1000,.1)*+$('speed').value);last=now;draw();if(time>=2)playing=false}else last=0;requestAnimationFrame(frame)}
+$('csv').onclick=()=>{const rows=[['model','m1','m2','u1','u2','v1','v2','p_oldin','p_keyin','K_oldin','K_keyin','kamayish','foiz'],...r.map(x=>[x.name,p.m1,p.m2,p.u1,p.u2,x.v1,x.v2,x.p0,x.p1,x.k0,x.k1,x.loss,x.percent])];const blob=new Blob(['\ufeff'+rows.map(x=>x.join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='natijalar.csv';a.click()};
+$('print').onclick=()=>window.print();addEventListener('resize',draw);calc();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
